@@ -117,8 +117,18 @@ export namespace SessionProcessor {
                   toolcalls[value.id] = part as MessageV2.ToolPart
                   break
 
-                case "tool-input-delta":
+                case "tool-input-delta": {
+                  const deltaMatch = toolcalls[value.id]
+                  if (deltaMatch && deltaMatch.state.status === "pending") {
+                    const pending = deltaMatch.state as MessageV2.ToolStatePending
+                    pending.raw = (pending.raw || "") + (value.delta || "")
+                    await Session.updatePart({
+                      part: deltaMatch,
+                      delta: value.delta || "",
+                    })
+                  }
                   break
+                }
 
                 case "tool-input-end":
                   break
