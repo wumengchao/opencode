@@ -33,6 +33,13 @@ export interface OpenaiCompatibleProviderSettings {
    * Custom fetch implementation.
    */
   fetch?: FetchFunction
+
+  /**
+   * Whether to include usage information in streaming responses.
+   * When true, sends `stream_options: { include_usage: true }` to the API,
+   * enabling token usage tracking (input/output/reasoning tokens).
+   */
+  includeUsage?: boolean
 }
 
 export interface OpenaiCompatibleProvider {
@@ -71,6 +78,7 @@ export function createOpenaiCompatible(options: OpenaiCompatibleProviderSettings
       headers: getHeaders,
       url: ({ path }) => `${baseURL}${path}`,
       fetch: options.fetch,
+      includeUsage: options.includeUsage,
     })
   }
 
