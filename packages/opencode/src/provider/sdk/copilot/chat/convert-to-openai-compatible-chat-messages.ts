@@ -117,8 +117,10 @@ export function convertToOpenAICompatibleChatMessages(prompt: LanguageModelV2Pro
           role: "assistant",
           content: text || null,
           tool_calls: toolCalls.length > 0 ? toolCalls : undefined,
+          // Copilot: reasoning_text + reasoning_opaque; DeepSeek/GLM: reasoning_content
           reasoning_text: reasoningOpaque ? reasoningText : undefined,
           reasoning_opaque: reasoningOpaque,
+          reasoning_content: !reasoningOpaque && reasoningText ? reasoningText : undefined,
           ...metadata,
         })
 
