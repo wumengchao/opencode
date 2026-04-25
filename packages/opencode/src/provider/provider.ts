@@ -1366,7 +1366,10 @@ export namespace Provider {
             delete options.fetch
           }
 
-          if (model.api.npm.includes("@ai-sdk/openai-compatible") && options["includeUsage"] !== false) {
+          if (
+            (model.api.npm.includes("@ai-sdk/openai-compatible") || model.api.npm.includes("@ai-sdk/github-copilot")) &&
+            options["includeUsage"] !== false
+          ) {
             options["includeUsage"] = true
           }
 

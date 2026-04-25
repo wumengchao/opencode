@@ -275,6 +275,15 @@ export namespace SessionProcessor {
               return
 
             case "tool-input-delta":
+              const match = yield* readToolCall(value.id)
+              if (!match || match.part.state.status !== "pending") return
+              yield* session.updatePart({
+                ...match.part,
+                state: {
+                  ...match.part.state,
+                  raw: (match.part.state.raw || "") + (value.delta || ""),
+                },
+              })
               return
 
             case "tool-input-end":

@@ -46,6 +46,8 @@ export interface OpenAICompatibleAssistantMessage extends JsonRecord<OpenAICompa
   // Copilot-specific reasoning fields
   reasoning_text?: string
   reasoning_opaque?: string
+  // DeepSeek / GLM style reasoning field for OpenAI-compatible APIs
+  reasoning_content?: string
 }
 
 export interface OpenAICompatibleMessageToolCall extends JsonRecord {

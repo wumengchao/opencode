@@ -331,6 +331,63 @@ description: A skill in the .agents/skills directory.
   })
 })
 
+test("Skill.invalidate forces a rescan when files change at runtime", async () => {
+  await using tmp = await tmpdir({
+    git: true,
+    init: async (dir) => {
+      const skillDir = path.join(dir, ".opencode", "skill", "first-skill")
+      await Bun.write(
+        path.join(skillDir, "SKILL.md"),
+        `---
+name: first-skill
+description: First skill present at boot.
+---
+
+# First Skill
+`,
+      )
+    },
+  })
+
+  await Instance.provide({
+    directory: tmp.path,
+    fn: async () => {
+      const before = await Skill.all()
+      expect(before.length).toBe(1)
+      expect(before[0].name).toBe("first-skill")
+
+      // Mutate the filesystem after the cache was warmed: add a new skill,
+      // remove the original. Without invalidate, opencode keeps the cached list.
+      await fs.rm(path.join(tmp.path, ".opencode", "skill", "first-skill"), {
+        recursive: true,
+        force: true,
+      })
+      const newSkillDir = path.join(tmp.path, ".opencode", "skill", "second-skill")
+      await Bun.write(
+        path.join(newSkillDir, "SKILL.md"),
+        `---
+name: second-skill
+description: Second skill added after boot.
+---
+
+# Second Skill
+`,
+      )
+
+      const stillCached = await Skill.all()
+      expect(stillCached.length).toBe(1)
+      expect(stillCached[0].name).toBe("first-skill")
+
+      await Skill.invalidate()
+
+      const after = await Skill.all()
+      expect(after.length).toBe(1)
+      expect(after[0].name).toBe("second-skill")
+      expect(after[0].description).toBe("Second skill added after boot.")
+    },
+  })
+})
+
 test("properly resolves directories that skills live in", async () => {
   await using tmp = await tmpdir({
     git: true,

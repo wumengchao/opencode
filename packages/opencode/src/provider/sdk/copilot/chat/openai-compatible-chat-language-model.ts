@@ -226,8 +226,8 @@ export class OpenAICompatibleChatLanguageModel implements LanguageModelV3 {
       })
     }
 
-    // reasoning content (Copilot uses reasoning_text):
-    const reasoning = choice.message.reasoning_text
+    // Copilot uses reasoning_text, while some OpenAI-compatible APIs use reasoning_content.
+    const reasoning = choice.message.reasoning_text ?? choice.message.reasoning_content
     if (reasoning != null && reasoning.length > 0) {
       content.push({
         type: "reasoning",
@@ -477,8 +477,8 @@ export class OpenAICompatibleChatLanguageModel implements LanguageModelV3 {
               reasoningOpaque = delta.reasoning_opaque
             }
 
-            // enqueue reasoning before text deltas (Copilot uses reasoning_text):
-            const reasoningContent = delta.reasoning_text
+            // Copilot uses reasoning_text, while some OpenAI-compatible APIs use reasoning_content.
+            const reasoningContent = delta.reasoning_text ?? delta.reasoning_content
             if (reasoningContent) {
               if (!isActiveReasoning) {
                 controller.enqueue({
@@ -757,6 +757,8 @@ const OpenAICompatibleChatResponseSchema = z.object({
         // Copilot-specific reasoning fields
         reasoning_text: z.string().nullish(),
         reasoning_opaque: z.string().nullish(),
+        // DeepSeek / GLM style reasoning field for OpenAI-compatible APIs
+        reasoning_content: z.string().nullish(),
         tool_calls: z
           .array(
             z.object({
@@ -792,6 +794,8 @@ const createOpenAICompatibleChatChunkSchema = <ERROR_SCHEMA extends z.core.$ZodT
               // Copilot-specific reasoning fields
               reasoning_text: z.string().nullish(),
               reasoning_opaque: z.string().nullish(),
+              // DeepSeek / GLM style reasoning field for OpenAI-compatible APIs
+              reasoning_content: z.string().nullish(),
               tool_calls: z
                 .array(
                   z.object({

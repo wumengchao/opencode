@@ -61,6 +61,21 @@ export namespace Skill {
     readonly all: () => Effect.Effect<Info[]>
     readonly dirs: () => Effect.Effect<string[]>
     readonly available: (agent?: Agent.Info) => Effect.Effect<Info[]>
+    /**
+     * Invalidate the in-memory skill cache for the current Instance directory.
+     *
+     * The next call to `get/all/dirs/available` will trigger a fresh `loadSkills`
+     * scan, picking up any SKILL.md files added/removed/modified since boot.
+     *
+     * Use case: long-running daemons (e.g. multi-tenant executors) that swap the
+     * contents of `skills.paths` between tasks and need the current Instance to
+     * see the new set without an `Instance.reload` (which would also dispose
+     * Provider/Agent/MCP/ToolRegistry caches and incur reconnect cost).
+     *
+     * Scope: only invalidates the calling Instance's directory; other Instances
+     * are unaffected.
+     */
+    readonly invalidate: () => Effect.Effect<void>
   }
 
   const add = Effect.fnUntraced(function* (state: State, match: string, bus: Bus.Interface) {
@@ -226,7 +241,12 @@ export namespace Skill {
         return list.filter((skill) => Permission.evaluate("skill", skill.name, agent.permission).action !== "deny")
       })
 
-      return Service.of({ get, all, dirs, available })
+      const invalidate = Effect.fn("Skill.invalidate")(function* () {
+        yield* InstanceState.invalidate(state)
+        log.info("skill cache invalidated; next access will rescan skill paths")
+      })
+
+      return Service.of({ get, all, dirs, available, invalidate })
     }),
   )
 
@@ -279,5 +299,14 @@ export namespace Skill {
 
   export async function available(agent?: Agent.Info) {
     return runPromise((skill) => skill.available(agent))
+  }
+
+  /**
+   * Invalidate the skill cache for the current Instance directory.
+   * Next `get/all/dirs/available` call rescans `skills.paths` from disk.
+   * See `Interface.invalidate` for full semantics.
+   */
+  export async function invalidate() {
+    return runPromise((skill) => skill.invalidate())
   }
 }
